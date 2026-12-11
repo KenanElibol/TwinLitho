@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TwinLitho</title><style>
+*{box-sizing:border-box}body{margin:0;background:#0b1119;color:#e1eaf1;font:14px system-ui,sans-serif}header{padding:20px 28px;border-bottom:1px solid #283644;display:flex;justify-content:space-between;align-items:center}h1{margin:0;font-size:26px;letter-spacing:-1px}h1 span{color:#65ddca}small,p{color:#9aaebf}main{display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px;padding:18px;max-width:1600px;margin:auto}section,aside{background:#111c27;border:1px solid #293b4b;border-radius:10px;padding:16px;min-width:0}h2{font-size:16px;margin:0 0 14px}h3{font-size:13px;margin:18px 0 8px;color:#a8c5d4}label{display:block;font-size:12px;color:#b8cbd7;margin-top:12px}input,select,button{font:inherit}select,input[type=number]{width:100%;background:#0a131e;color:#e1eaf1;border:1px solid #385063;padding:8px;border-radius:5px}input[type=range]{width:100%;accent-color:#65ddca}output{float:right;color:#65ddca}button{background:#223647;color:#e7f1f8;border:1px solid #40586a;padding:9px 12px;border-radius:6px;cursor:pointer}button.primary{background:#65ddca;color:#082823;border:0;font-weight:700}button:disabled{opacity:.4;cursor:wait}.buttons{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.workspace{display:grid;gap:14px}.maps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.map{min-width:0}.map b{font-size:12px;display:block;margin-bottom:6px}.image{position:relative;background:#070e16;aspect-ratio:1;border:1px solid #33495b;border-radius:5px;overflow:hidden}.image canvas{width:100%;height:100%;image-rendering:pixelated;display:block}.scale{position:absolute;bottom:7px;left:7px;width:20%;text-align:center;font-size:11px;color:white;background:#071019cc;padding:2px 0}.scale i{display:block;border-bottom:2px solid white;border-left:1px solid white;border-right:1px solid white;height:5px}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.metric{background:#0b1520;padding:12px;border-radius:6px}.metric strong{display:block;font-size:24px;color:#65ddca}.metric small{font-size:11px}table{width:100%;border-collapse:collapse;font-size:12px}td,th{text-align:right;padding:8px;border-bottom:1px solid #293b4b}td:first-child,th:first-child{text-align:left}#loss{width:100%;height:180px;background:#0b1520;border-radius:5px}.status{font-size:12px;color:#a8c5d4;min-height:36px;line-height:1.5}.tag{font-size:11px;color:#65ddca;border:1px solid #36574f;padding:5px 9px;border-radius:5px}details{font-size:12px;color:#9eb3c3;line-height:1.6}footer{padding:16px 28px;color:#92a7b8;font-size:12px}@media(max-width:850px){main{grid-template-columns:1fr}.maps{grid-template-columns:repeat(2,1fr)}}
+
+.instrument{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.instrument canvas{width:100%;background:#0b1119;border-radius:8px}
+#maps canvas{width:100%;image-rendering:pixelated;display:block;background:#07101a}
+@media(max-width:850px){.instrument{grid-template-columns:1fr}}
+.column-parts{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.column-parts button{padding:5px 8px}.column-parts button[aria-pressed=true]{border-color:#65ddca;color:#65ddca}
+#component-info{min-height:3em}.instrument canvas{border:1px solid #304456}
+
+.instrument{grid-template-columns:minmax(0,1fr)}
+.column-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.column-toolbar h2{margin:0}
+.column-scroll{overflow-x:auto;background:#08121c;border:1px solid #304456;border-radius:8px}
+.instrument #column{display:block;width:100%;min-width:650px;max-width:950px;margin:auto;border:0;aspect-ratio:650/480}
+.instrument #psf{display:block;max-width:640px}
+#column-dialog{width:min(100% - 28px,1080px);max-height:95vh;background:#111c27;color:#e1eaf1;border:1px solid #40586a;border-radius:12px;padding:16px}
+#column-dialog::backdrop{background:#03070dd9}
+#column-dialog .column-scroll{max-height:80vh;overflow:auto}
+
+main{max-width:1840px}
+.workspace{min-width:0}
+.instrument{grid-template-columns:minmax(0,1.36fr) minmax(0,1fr);gap:18px;align-items:start}
+.instrument>div{min-width:0}
+.column-toolbar{height:38px;margin:0 0 10px}
+.column-scroll{background:#08131d}
+.instrument #column{min-width:0;max-width:none}
+.instrument #psf{width:100%;max-width:none;aspect-ratio:100/79}
+#column-dialog .column-scroll{display:block}
+#column-dialog #column{min-width:560px}
+#optics,#component-info{font-size:14px;line-height:1.5}
+.map b,th,td{font-size:13px}
+@media(max-width:1170px){.instrument{grid-template-columns:1fr}}
+@media(max-width:850px) and (min-width:720px){.instrument{grid-template-columns:minmax(0,1.36fr) minmax(0,1fr)}}
+</style></head><body>
+<header><div><h1>Twin<span>Litho</span></h1><small>Inverse electron-beam lithography</small></div><span class="tag">Offline synthetic simulator</span></header>
+<main><aside><h2>Experiment configuration</h2>
+<form id="config">
+<label for="mode">Instrument</label><select id="mode"><option>SEM</option><option>STEM</option></select>
+<label for="material">Resist</label><select id="material"><option>PMMA/Si</option><option>HSQ/Si</option></select>
+<label for="family">Target geometry</label><select id="family"><option>bowtie</option><option>lines</option><option>dots</option><option>rings</option></select>
+<label for="seed">Geometry seed</label><input id="seed" type="number" min="0" max="4294967295" value="2026" required>
+<label for="dx">Horizontal drift (pixels)</label><input id="dx" type="number" min="-79" max="79" value="2" required>
+<label for="dy">Vertical drift (pixels)</label><input id="dy" type="number" min="-79" max="79" value="-1" required>
+<label for="gain">Exposure gain</label><input id="gain" type="number" min=".05" max="5" step="any" value="1" required>
+<label for="steps">Inverse solver steps</label><input id="steps" type="number" min="1" max="200" value="35" required>
+<label for="energy">Beam energy (keV)</label><input id="energy" type="number" min="1" max="300" step="any" value="30" required>
+<label for="probe">Probe FWHM (nm)</label><input id="probe" type="number" min=".05" max="30" step="any" value="2" required>
+<label for="areal">Uniform areal dose (µC/cm²)</label><input id="areal" type="number" min="0" max="1000000" step="any" value="480" required>
+<label for="threshold">Reference threshold dose (µC/cm²)</label><input id="threshold" type="number" min=".01" max="1000000" step="any" value="300" required>
+<small>Reference threshold is an editable normalization value. Use a measured value for your process when available.</small>
+<label for="core">Forward-scattering sigma (nm)</label><input id="core" type="number" min="0.1" max="20" step="any" value="1.1" required>
+<label for="halo">Halo sigma (nm)</label><input id="halo" type="number" min="0.1" max="100" step="any" value="13" required>
+<label for="fraction">Halo weight</label><input id="fraction" type="number" min="0" max="1" step="any" value="0.18" required>
+<div class="buttons"><button class="primary" id="run" disabled>Compare methods</button><button type="button" id="export" disabled>Export JSON</button></div>
+</form>
+<p id="status" role="status">Ready for offline simulation.</p>
+</aside><div class="workspace">
+<section class="instrument"><div><div class="column-toolbar"><h2>Electron column</h2><button id="enlarge-column" type="button">Enlarge column</button></div><div class="column-scroll" id="column-home"><canvas id="column" width="650" height="480" role="img" aria-label="Electron column schematic"></canvas></div><div class="column-parts" id="column-parts"></div><p id="component-info" aria-live="polite"></p></div>
+<div><div class="column-toolbar"><h2>Exposure kernel</h2></div><canvas id="psf" width="475" height="320" role="img" aria-label="Radial point-spread function"></canvas><p id="optics"></p><small>The editable PSF starts from a synthetic challenge preset.</small></div></section>
+<section><h2>Pattern and inverse exposure</h2><div class="maps" id="maps"></div>
+<p>White indicates intended or developed regions. Dose intensity uses a common 0–4 scale in threshold-normalized units. Divide the areal dose by the reference threshold to obtain normalized incident dose. Each map spans 40 × 40 nm.</p></section>
+<section><h2>Quantitative comparison</h2><table><thead><tr><th>Method</th><th>IoU</th><th>Dice</th><th>Mean contour error (nm)</th><th>Mean dose</th></tr></thead><tbody id="scores"></tbody></table></section>
+</div></main>
+<dialog id="column-dialog"><div class="column-toolbar"><h2 id="dialog-title">Electron column</h2><button type="button" id="close-column">Close</button></div><div class="column-scroll instrument" id="column-large"></div></dialog>
+<script>
+const size = 80, pitch = 0.5, cap = 4;
+const presets = {
+    'SEM PMMA/Si': [1.1, 13, .18], 'SEM HSQ/Si': [.85, 15, .22],
+    'STEM PMMA/Si': [.65, 18, .09], 'STEM HSQ/Si': [.55, 20, .11]
+};
+function layout(family, seed) {
+    function random() {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 4294967296;
+    }
+    const ox = 4*random()-2, oy = 4*random()-2;
+    const width = 1.3+2.9*random(), period = 6+4*random();
+    return Float64Array.from({length:size*size}, (_, index) => {
+        const x = (index%size-39.5)*pitch-ox, y = (Math.floor(index/size)-39.5)*pitch-oy;
+        if (Math.abs(x)>=15.6 || Math.abs(y)>=15.6) return 0;
+        const gx = Math.abs(x-period*Math.round(x/period));
+        const gy = Math.abs(y-period*Math.round(y/period));
+        if (family === 'lines') return +(gx<width/2);
+        if (family === 'dots') return +(Math.hypot(gx,gy)<width/2);
+        if (family === 'rings') return +(Math.abs(Math.hypot(gx,gy)-period*.28)<width/3);
+        const u = Math.abs(x)-width/2;
+        return +(u>0 && u<13 && Math.abs(y)<.65*u);
+    });
+}
+
+function gaussian(sigma) {
+    const radius = Math.ceil(4*sigma/pitch);
+    const full = Float64Array.from({length:2*radius+1}, (_, i) =>
+        Math.exp(-.5*((i-radius)*pitch/sigma)**2));
+    const norm = full.reduce((sum,v)=>sum+v,0);
+    // Off-grid offsets contribute zero but remain included in normalization.
+    const used = Math.min(radius,size-1);
+    return full.slice(radius-used,radius+used+1).map(v=>v/norm);
+}
+
+function convolve(a,k) {
+    const r = (k.length-1)/2, temp = new Float64Array(a.length), out = new Float64Array(a.length);
+    for (let y=0;y<size;y++) for (let x=0;x<size;x++) {
+        let sum=0;
+        for (let j=Math.max(-r,-x);j<=Math.min(r,size-1-x);j++) sum+=a[y*size+x+j]*k[j+r];
+        temp[y*size+x]=sum;
+    }
+    for (let y=0;y<size;y++) for (let x=0;x<size;x++) {
+        let sum=0;
+        for (let j=Math.max(-r,-y);j<=Math.min(r,size-1-y);j++) sum+=temp[(y+j)*size+x]*k[j+r];
+        out[y*size+x]=sum;
+    }
+    return out;
+}
+function shift(a,dx,dy,gain) {
+    const out=new Float64Array(a.length);
+    for (let y=Math.max(0,dy);y<Math.min(size,size+dy);y++)
+        for (let x=Math.max(0,dx);x<Math.min(size,size+dx);x++)
+            out[y*size+x]=a[(y-dy)*size+x-dx]*gain;
+    return out;
+}
+function score(mask,target,dose) {
+    let intersection=0, union=0, sum=0;
+    for (let i=0;i<mask.length;i++) {
+        intersection+=mask[i] && target[i];
+        union+=mask[i] || target[i];
+        sum+=dose[i];
+    }
+    function edges(a) {
+        const points=[];
+        for (let i=0;i<a.length;i++) {
+            const x=i%size,y=Math.floor(i/size);
+            if (a[i] && (!x || !y || x===size-1 || y===size-1 ||
+                !a[i-1] || !a[i+1] || !a[i-size] || !a[i+size])) points.push([x,y]);
+        }
+        return points;
+    }
+    const a=edges(mask),b=edges(target);
+    function nearestMean(source,destination) {
+        let total=0;
+        for (const [x,y] of source) {
+            let best=Infinity;
+            for (const [u,v] of destination) best=Math.min(best,(x-u)**2+(y-v)**2);
+            total+=Math.sqrt(best);
+        }
+        return total/source.length;
+    }
+    const edge=a.length && b.length ? pitch*(nearestMean(a,b)+nearestMean(b,a))/2 : null;
+    return [union ? intersection/union : 1, union ? 2*intersection/(union+intersection) : 1,
+            edge,sum/dose.length];
+}
+async function simulate(mode,material,family,seed,dx,dy,gain,steps,core,halo,fraction,energy,probe,areal,threshold) {
+    const normalizedDose=areal/threshold;
+    const effectiveCore=Math.hypot(core,probe/(2*Math.sqrt(2*Math.log(2))));
+    const target=layout(family,seed), uniform=target.map(v=>normalizedDose*v);
+    const k=gaussian(effectiveCore), h=gaussian(halo);
+    function blur(a) {
+        const short=convolve(a,k), long=convolve(a,h);
+        return short.map((v,i)=>(1-fraction)*v+fraction*long[i]);
+    }
+    const forward=a=>shift(blur(a),dx,dy,gain);
+    let dose=uniform.map(v=>Math.min(cap,v));
+    for (let iteration=0;iteration<steps;iteration++) {
+        const residual=forward(dose).map((v,i)=>v-1.4*target[i]);
+        const gradient=blur(shift(residual,-dx,-dy,gain));
+        dose=dose.map((v,i)=>Math.max(0,Math.min(cap,v-.95/gain**2*(gradient[i]+.008))));
+        if (iteration%8===0 && typeof window!=='undefined') await new Promise(r=>setTimeout(r,0));
+    }
+    const exposures=[forward(uniform),forward(dose)];
+    const masks=exposures.map(e=>e.map(v=>+(v>=1)));
+    const arrays=[target,uniform,dose,...masks,masks[1].map((v,i)=>v^target[i])];
+    const matrix=a=>Array.from({length:size},(_,y)=>Array.from(a.subarray(y*size,(y+1)*size)));
+    return {maps:arrays.map(matrix), exposures:exposures.map(matrix), core:effectiveCore,halo,fraction,pitch,cap,
+            scores:[score(masks[0],target,uniform),score(masks[1],target,dose)],
+            settings:{mode,material,family,seed,dx,dy,gain,steps,core,halo,fraction,energy_keV:energy,probe_fwhm_nm:probe,uniform_dose_uC_cm2:areal,threshold_uC_cm2:threshold,effective_core_sigma_nm:effectiveCore}};
+}
+
+"use strict";
+const get = id => document.getElementById(id);
+const titles = ['Target', 'Uniform dose', 'Optimized dose', 'Uniform development',
+                'Optimized development', 'Optimized error'];
+const maps = titles.map(title => {
+    const panel = document.createElement('div');
+    panel.className = 'map';
+    const heading = document.createElement('b');
+    heading.textContent = title;
+    const canvas = document.createElement('canvas');
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', title);
+    panel.append(heading, canvas);
+    get('maps').append(panel);
+    return canvas;
+});
+
+let selectedPart='Source';
+function refreshParts(mode) {
+    const energy=Number(get('energy').value);
+    const probe=Number(get('probe').value);
+    const lambda=energy>0?1226.43/Math.sqrt(1000*energy*(1+energy/1022)):NaN;
+    const parts={
+        Source: Number.isFinite(lambda)?`Field-emission source · ${energy} keV · relativistic wavelength ${lambda.toFixed(2)} pm. Energy sets the wavelength display. Scattering widths are independent inputs.`:'Enter a positive beam energy.',
+        Condenser:'Condenser lenses and aperture shape illumination and limit the beam admitted to the objective.',
+        Objective:`Objective focuses the probe at the resist. Entered FWHM ${probe} nm. The simulator combines its Gaussian width with forward scattering in quadrature.`,
+        Scan:'Scan deflectors raster the beam. The exposure model applies the entered horizontal and vertical drift in pixels.',
+        Detector:mode==='STEM'?'Bright-field collects near-axis transmitted electrons. Annular dark-field collects electrons scattered to larger angles.':'A side detector collects secondary electrons. An annular detector near the pole piece collects backscattered electrons.'
+    };
+    get('column-parts').replaceChildren(...Object.keys(parts).map(name=>{
+        const button=document.createElement('button');
+        button.textContent=name;
+        button.setAttribute('aria-pressed',String(name===selectedPart));
+        button.onclick=()=>{selectedPart=name;refreshParts(mode);get('column-parts').children[Object.keys(parts).indexOf(name)].focus();};
+        return button;
+    }));
+    get('component-info').textContent=parts[selectedPart];
+}
+
+function column(mode, material) {
+    refreshParts(mode);
+    drawColumn(mode, material);
+}
+function drawColumn(mode, material) {
+    const canvas = get('column'), ctx = canvas.getContext('2d');
+    const displayWidth = canvas.getBoundingClientRect().width || 650;
+    const backingWidth = Math.ceil(displayWidth * Math.max(2, window.devicePixelRatio || 1));
+    canvas.width = backingWidth;
+    canvas.height = Math.round(backingWidth * 480 / 650);
+    ctx.setTransform(canvas.width / 650, 0, 0, canvas.height / 480, 0, 0);
+    ctx.translate(105, 0);
+    const stem = mode === 'STEM', x = 220, sample = stem ? 311 : 381;
+    canvas.setAttribute('aria-label', mode + ' electron microscope cutaway');
+    const gradient=(x0,y0,x1,y1,stops)=>{
+        const g=ctx.createLinearGradient(x0,y0,x1,y1);
+        stops.forEach(([t,c])=>g.addColorStop(t,c)); return g;
+    };
+    function ellipse(cx,y,rx,ry,fill,stroke) {
+        ctx.beginPath();ctx.ellipse(cx,y,rx,ry,0,0,Math.PI*2);
+        if(fill){ctx.fillStyle=fill;ctx.fill();}
+        if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke();}
+    }
+    function rect(a,b,w,h,fill){ctx.fillStyle=fill;ctx.fillRect(a,b,w,h);}
+    function line(points,color,width=1){
+        ctx.beginPath();points.forEach(([a,b],i)=>i?ctx.lineTo(a,b):ctx.moveTo(a,b));
+        ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
+    }
+    function cylinder(y,h,r){
+        const steel=gradient(x-r,y,x+r,y,[[0,'#172736'],[.19,'#627988'],[.48,'#304652'],[.8,'#1b2f3f'],[1,'#597181']]);
+        ellipse(x,y+h,r,10,'#273e4c','#6f8794');
+        rect(x-r,y,2*r,h,steel);
+        ellipse(x,y,r,10,'#263d4c','#7b929e');
+        ellipse(x,y,r*.65,6,'#0d1b25','#3f6172');
+    }
+    function lens(y,r=47,gap=13){
+        cylinder(y-6,13,r);
+        rect(x-gap,y-6,gap*2,15,'#101e28');
+        for(const side of [-1,1]){
+            const a=side<0?x-r+7:x+gap+4, w=r-gap-11;
+            rect(a,y-4,w,10,gradient(a,y-4,a,y+6,[[0,'#e2ac78'],[.5,'#855736'],[1,'#b67d52']]));
+            for(let offset=3;offset<w;offset+=5)line([[a+offset,y-4],[a+offset,y+5]],'#deb087',.65);
+        }
+    }
+    const labels=[];
+    const tag=(text,y,side,bound)=>labels.push({text,y,side,bound});
+    rect(-105,0,650,480,gradient(-105,0,545,480,[[0,'#07121c'],[.5,'#101d27'],[1,'#050c13']]));
+    const end=stem?439:364;
+    rect(x-54,36,108,end-36,gradient(x-54,0,x+54,0,[[0,'#1a3442'],[.2,'#496576'],[.34,'#233b4a'],[.35,'#0b1b26'],[.64,'#102733'],[.65,'#324e5d'],[.95,'#203846'],[1,'#4e6974']]));
+    line([[x-54,37],[x-54,end],[x+54,end],[x+54,37]],'#587484');
+    cylinder(34,18,41);
+    ellipse(x,42,12,5,'#b5c4c9','#ecdfc3');
+    line([[x-7,43],[x,56],[x+7,43]],'#f3c585',2);
+    tag('Field-emission gun',42,1,36);
+    for(let y=65;y<=99;y+=7)cylinder(y,3,30);
+    tag('Accelerating stack',83,1,31);
+    lens(125); lens(158);
+    tag('Condenser lens 1',125,1,47);tag('Condenser lens 2',158,1,47);
+    rect(x-35,180,29,5,'#829eaa');rect(x+6,180,29,5,'#829eaa');
+    tag('Condenser aperture',182,-1,35);
+    if(stem){
+        [198,210,222].forEach(y=>lens(y,38,19));
+        tag('Probe corrector',209,1,39);
+    }
+    lens(241,36,20);
+    tag('Scan deflectors',241,-1,37);
+    lens(stem?282:315,52,12);
+    tag('Objective pole pieces',stem?282:315,1,51);
+    if(!stem){
+        cylinder(354,84,76);
+        rect(x-68,355,136,66,'#122632');
+        ellipse(x,398,56,10,'#506c7a','#99afb7');
+        rect(x-57,358,14,17,'#86a8ba');
+        tag('Side SE detector',367,-1,49);
+        ellipse(x,349,27,6,'#a77f51','#e3b984');ellipse(x,349,13,3,'#132b36');
+        tag('Annular BSE detector',349,1,28);
+    }
+    ellipse(x,sample+5,38,7,'#648290','#a5bec6');
+    ellipse(x,sample+2,33,5,'#aa8058','#e8bb7b');
+    tag(material+' specimen',sample,1,37);
+    if(stem){
+        lens(351,45,17);lens(380,43,17);
+        tag('Intermediate lens',349,-1,48);tag('Projector lens',379,-1,48);
+        ellipse(x,423,43,10,'#af9066','#f2c991');
+        ellipse(x,423,24,6,'#11242e');ellipse(x,436,11,4,'#86aebd');
+        tag('Annular dark field',416,1,41);tag('Bright field',441,-1,19);
+    }
+    const probe=Number(get('probe').value);
+    const spread=Math.max(.62,Math.min(1.5,.7+.24*Math.log2(1+Math.max(0,probe))));
+    ctx.save();
+    ctx.shadowColor='#58f8c7';ctx.shadowBlur=12;
+    for(const sign of [-1,1]){
+        line([[x,56],[x+sign*16*spread,124],[x+sign*8,180],[x+sign*13*spread,241],
+              [x+sign*12*spread,stem?282:315],[x,sample]],'#67eaca',1.5);
+    }
+    line([[x,56],[x,sample]],'#b6ffe0',1);
+    ellipse(x,sample,3,2,'#d2ffe9');
+    if(stem){
+        line([[x,sample+4],[x,436]],'#8aefd7',1.4);
+        for(const sign of [-1,1])line([[x,sample+4],[x+sign*14,352],[x+sign*32,423]],'#edb679',1.3);
+    }else{
+        line([[x,sample],[x-21,373],[x-49,360]],'#a9baff',1.3);
+        line([[x,sample],[x+18,358],[x+24,349]],'#edb679',1.3);
+    }
+    ctx.restore();
+    ctx.font='650 17px system-ui, sans-serif';ctx.textBaseline='middle';
+    for(const {text,y,side,bound} of labels){
+        const w=ctx.measureText(text).width+18, a=side>0?Math.max(297,x+bound+18):132-w;
+        line([[x+side*bound,y],[side>0?a:a+w,y]],'#618292');
+        ellipse(x+side*bound,y,2,2,'#8fe6dd');
+        ctx.beginPath();ctx.roundRect(a,y-11,w,22,4);
+        ctx.fillStyle='#101e29';ctx.fill();
+        ctx.strokeStyle='#3e596b';ctx.lineWidth=1;ctx.stroke();
+        ctx.fillStyle='#f0f6fa';ctx.fillText(text,a+9,y);
+    }
+}
+
+let displayedKernel;
+function drawPSF(data) {
+    displayedKernel = data;
+    const canvas = get('psf'), ctx = canvas.getContext('2d');
+    const width = Math.max(300, canvas.getBoundingClientRect().width);
+    const height = Math.round(width * 0.79);
+    const scale = Math.max(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
+    ctx.setTransform(canvas.width/width,0,0,canvas.height/height,0,0);
+    const left=69, right=width-23, top=44, bottom=height-66;
+    const x=r=>left+(right-left)*r/20;
+    const y=decade=>top+(bottom-top)*decade/4;
+    const stroke=(x1,y1,x2,y2,color)=>{
+        ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);
+        ctx.strokeStyle=color;ctx.lineWidth=1;ctx.stroke();
+    };
+    ctx.fillStyle='#08131d';ctx.fillRect(0,0,width,height);
+    ctx.fillStyle='#0c1a28';ctx.fillRect(left,top,right-left,bottom-top);
+    ctx.font='600 14px system-ui';ctx.fillStyle='#edf6fb';
+    ctx.fillText('Normalized radial density',left,24);
+    ctx.font='13px system-ui';
+    ctx.textBaseline='middle';
+    for(let i=0;i<=4;i++){
+        stroke(left,y(i),right,y(i),'#304455');
+        stroke(x(i*5),top,x(i*5),bottom,'#25394a');
+        ctx.fillStyle='#d9e7ee';
+        ctx.textAlign='right';
+        ctx.fillText(['1','10⁻¹','10⁻²','10⁻³','10⁻⁴'][i],left-10,y(i));
+        ctx.textAlign='center';
+        ctx.fillText(String(i*5),x(i*5),bottom+18);
+    }
+    ctx.fillText('Radius (nm)',(left+right)/2,height-18);
+    const density=(r,s)=>Math.exp(-0.5*(r/s)**2)/(2*Math.PI*s*s);
+    const short=r=>(1-data.fraction)*density(r,data.core);
+    const long=r=>data.fraction*density(r,data.halo);
+    const peak=short(0)+long(0);
+    ctx.save();
+    ctx.beginPath();ctx.rect(left,top,right-left,bottom-top);ctx.clip();
+    ctx.beginPath();
+    for(let i=0;i<=500;i++){
+        const r=20*i/500;
+        const decade=-Math.log10(Math.max(1e-8,(short(r)+long(r))/peak));
+        if(i)ctx.lineTo(x(r),y(decade));else ctx.moveTo(x(r),y(decade));
+    }
+    ctx.strokeStyle='#73efcf';ctx.lineWidth=2.6;ctx.stroke();
+    ctx.restore();
+}
+
+function plotMap(canvas, values, index, cap) {
+    const n = values.length;
+    canvas.width = canvas.height = n;
+    const ctx = canvas.getContext('2d');
+    const image = ctx.createImageData(n, n);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+        const value = values[n - y - 1][x];
+        const base = [7, 16, 26, 255];
+        const color = index === 1 || index === 2
+            ? base.map((v, channel) => v + Math.min(1,value / cap) * ([255, 218, 100, 255][channel] - v))
+            : value ? (index === 5 ? [239, 106, 100, 255] : [232, 240, 248, 255]) : base;
+        image.data.set(color, 4 * (n*y + x));
+    }
+    ctx.putImageData(image, 0, 0);
+}
+
+const status = get('status');
+let latestResult;
+async function compare(event) {
+    event?.preventDefault();
+    if (get('run').disabled || !get('config').reportValidity()) return;
+    get('run').disabled = get('export').disabled = true;
+    const [mode, material, family] = ['mode','material','family'].map(id => get(id).value);
+    const numbers = ['seed','dx','dy','gain','steps','core','halo','fraction','energy','probe','areal','threshold'].map(id => get(id).valueAsNumber);
+    status.textContent = 'Computing exposure and optimized dose…';
+    try {
+        const data = await simulate(mode, material, family, ...numbers);
+        latestResult = data;
+        column(mode, material);
+        drawPSF(data);
+        get('optics').textContent = `Effective core σ ${data.core.toFixed(3)} nm · Halo σ ${data.halo} nm · Halo weight ${data.fraction}. Uniform dose ratio ${(data.settings.uniform_dose_uC_cm2/data.settings.threshold_uC_cm2).toFixed(2)}.`;
+        data.maps.forEach((matrix, i) => plotMap(maps[i], matrix, i, data.cap));
+        get('scores').replaceChildren(...data.scores.map((values, i) => {
+            const row = document.createElement('tr');
+            for (const v of [i ? 'Physics inverse' : 'Uniform', ...values]) {
+                row.insertCell().textContent = v === null ? 'Undefined' : typeof v === 'number' ? v.toFixed(3) : v;
+            }
+            return row;
+        }));
+        status.textContent = `Results for ${mode} · ${material} · ${family}`;
+        get('export').disabled = false;
+    } catch (error) {
+        status.textContent = error.message || String(error);
+    } finally {
+        get('run').disabled = false;
+    }
+}
+get('config').addEventListener('submit', compare);
+get('config').addEventListener('input', () => {
+    column(get('mode').value, get('material').value);
+    if (!get('run').disabled) status.textContent = 'Settings changed. Run comparison to refresh the results.';
+});
+
+for (const key of ['mode','material']) get(key).addEventListener('change', () => {
+    const values = presets[get('mode').value + ' ' + get('material').value];
+    get('energy').value=get('mode').value==='STEM'?200:30;
+    get('probe').value=get('mode').value==='STEM'?.15:2;
+    ['core','halo','fraction'].forEach((id,i) => { get(id).value=values[i]; });
+    column(get('mode').value,get('material').value);
+});
+get('export').onclick = () => {
+    if (!latestResult) return;
+    const url = URL.createObjectURL(new Blob([JSON.stringify(latestResult)],{type:'application/json'}));
+    const link = document.createElement('a');
+    link.href=url;
+    link.download='TwinLitho-results.json';
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+const columnDialog = get('column-dialog');
+function redrawColumn() { drawColumn(get('mode').value, get('material').value); }
+new ResizeObserver(redrawColumn).observe(get('column'));
+new ResizeObserver(() => {
+    if (displayedKernel) drawPSF(displayedKernel);
+}).observe(get('psf'));
+get('enlarge-column').onclick = () => {
+    get('dialog-title').textContent = get('mode').value + ' electron column';
+    get('column-large').append(get('column'));
+    columnDialog.showModal();
+    redrawColumn();
+};
+get('close-column').onclick = () => columnDialog.close();
+columnDialog.addEventListener('close', () => {
+    get('column-home').append(get('column'));
+    redrawColumn();
+    get('enlarge-column').focus();
+});
+get('run').disabled=false;
+compare();
+
+</script></body></html>

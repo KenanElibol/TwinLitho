@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use TwinLitho in your work, please cite this software."
+title: "TwinLitho: Inverse Electron-Beam Lithography Challenge"
+type: software
+authors:
+  - family-names: Elibol
+    given-names: Kenan
+    affiliation: "Max Planck Institute for Solid State Research"
+keywords:
+  - electron-beam lithography
+  - electron microscopy
+  - inverse design
+  - machine learning
