@@ -84,3 +84,13 @@ The original `twinlitho.py` and notebook benchmark are retained for reproducibil
 ## Verification
 
 Run `python -m pytest -q`, `python scripts/verify_notebook.py`, and `python scripts/verify_desktop.py` (requires a graphical display) from the repository root. `desktop_web.py` is a compatibility alias for `desktop.py`. The HTML application and its JavaScript tests are retired.
+
+## Research Software Disclaimer
+
+TwinLitho is an experimental, open-source research software platform developed for scientific simulation, machine-learning-assisted inverse design, and virtual electron-beam lithography.
+
+The simulation models and generated fabrication recipes are intended for research and educational purposes. They have not been comprehensively validated for direct control of physical SEM or STEM instruments.
+
+Experimental implementation requires independent verification, instrument-specific calibration, appropriate safety measures, and authorization from the responsible instrument operator.
+
+The software is provided under the terms of the MIT license, without warranty, to the extent permitted by applicable law.
