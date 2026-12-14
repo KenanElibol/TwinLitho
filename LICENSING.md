@@ -1,10 +1,7 @@
 MIT License
 
 Copyright (c) 2026
-Max-Planck-Gesellschaft zur Förderung
-der Wissenschaften e.V.
-
-Developer: Dr. Kenan Elibol
+Dr. Kenan Elibol
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
