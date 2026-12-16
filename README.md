@@ -94,3 +94,6 @@ The simulation models and generated fabrication recipes are intended for researc
 Experimental implementation requires independent verification, instrument-specific calibration, appropriate safety measures, and authorization from the responsible instrument operator.
 
 The software is provided under the terms of the MIT license, without warranty, to the extent permitted by applicable law.
+
+## Evaluate Lithography Fidelity
+Submit your inverse lithography and digital twin-driven lithography JSON files. TwinLitho independently recalculates both developed patterns and evaluates their overlap with the target using IoU: https://kenanelibol.github.io/TwinLitho/challenge.html
